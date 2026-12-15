@@ -172,14 +172,8 @@ impl BakedCommands {
         for buffer_use in self.buffer_memory_init_actions.drain(..) {
             let mut initialization_status = buffer_use.buffer.initialization_status.write();
 
-            // align the end to 4
-            let end_remainder = buffer_use.range.end % wgt::COPY_BUFFER_ALIGNMENT;
-            let end = if end_remainder == 0 {
-                buffer_use.range.end
-            } else {
-                buffer_use.range.end + wgt::COPY_BUFFER_ALIGNMENT - end_remainder
-            };
-            let uninitialized_ranges = initialization_status.drain(buffer_use.range.start..end);
+            // Whole words only: the ranges are cleared by `clear_buffer`.
+            let uninitialized_ranges = initialization_status.drain_words(buffer_use.range.clone());
 
             match buffer_use.kind {
                 MemoryInitKind::ImplicitlyInitialized => {}
